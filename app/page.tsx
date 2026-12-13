@@ -216,7 +216,7 @@ function Hero() {
                   <i />
                   <span>{`00:${pad(Math.floor(secs / 60))}:${pad(secs % 60)}`}</span>
                 </span>
-                <b className="pk-v ori-metal">{`+$${(Math.max(0, secs - PREVIEW_SECONDS) * 0.2).toFixed(2)}`}</b>
+                <b className="pk-v ori-metal">{`+$${(secs * 0.2).toFixed(2)}`}</b>
                 <span className="pk-s">at $12/min</span>
               </span>
               <span className="pk-go">Open the seller page →</span>
@@ -306,7 +306,9 @@ function fit(el: HTMLElement | null) {
 function LivePreview() {
   const [view, setView] = useState<"host" | "caller">("host");
   const [rate, setRate] = useState(12);
+  /* t is billed time, which is what the clock shows. The free preview runs before it. */
   const [t, setT] = useState(356);
+  const [free, setFree] = useState(0);
   const [ended, setEnded] = useState(false);
   const [hostIdx, setHostIdx] = useState(0);
   const [cam, setCam] = useState(true);
@@ -316,9 +318,8 @@ function LivePreview() {
   const drag = useRef<{ x: number; r: number } | null>(null);
 
   const host = view === "host";
-  const inPreview = t < PREVIEW_SECONDS;
-  const billed = Math.max(0, t - PREVIEW_SECONDS);
-  const amt = (billed / 60) * rate;
+  const inPreview = free > 0;
+  const amt = (t * rate) / 60;
   const other = HOSTS[hostIdx];
   const running = !ended && !inPreview;
   const pos = posFromRate(rate);
@@ -327,9 +328,12 @@ function LivePreview() {
 
   useEffect(() => {
     if (ended) return;
-    const id = window.setTimeout(() => setT((s) => s + 1), t < PREVIEW_SECONDS ? 160 : 1000);
+    const id = window.setTimeout(
+      () => (free > 0 ? setFree(free - 1) : setT((s) => s + 1)),
+      free > 0 ? 160 : 1000
+    );
     return () => window.clearTimeout(id);
-  }, [t, ended]);
+  }, [t, free, ended]);
 
   useLayoutEffect(() => {
     fit(payRef.current);
@@ -348,6 +352,7 @@ function LivePreview() {
 
   const restart = () => {
     setT(0);
+    setFree(PREVIEW_SECONDS);
     setEnded(false);
   };
   const bump = (d: number) => setRate((r) => clampRate(r + d));
@@ -372,10 +377,10 @@ function LivePreview() {
   const status = ended
     ? "Call ended"
     : inPreview
-      ? "Free preview · " + mmss(PREVIEW_SECONDS - t) + " left"
+      ? "Free preview · " + mmss(free) + " left"
       : "Connected";
   const perSecond = ended
-    ? "Meter stopped · " + mmss(billed) + " billed"
+    ? "Meter stopped · " + mmss(t) + " billed"
     : inPreview
       ? "Nothing billed yet (preview sped up for this demo)"
       : (host ? "+" : "−") + money(rate / 60) + " / sec · billed by the second after the free 0:30";
@@ -450,9 +455,9 @@ function LivePreview() {
               <div className="ori-ended" hidden={!ended}>
                 <div className="ori-et">Call ended</div>
                 <div className="ori-es">
-                  {mmss(t)} on the line
+                  {mmss(t || PREVIEW_SECONDS - free)} on the line
                   <br />
-                  {billed ? (host ? "You earned" : "You paid") : "Free preview only, nothing billed"}
+                  {t ? (host ? "You earned" : "You paid") : "Free preview only, nothing billed"}
                 </div>
                 <div className="ori-ev ori-metal">{money(amt)}</div>
                 <button type="button" className="ori-again" onClick={restart}>

@@ -1,3 +1,4 @@
+import { requireSelf } from "@/lib/auth";
 import { callProtectedApi } from "@/lib/internalCall";
 import { getClientIp, rateLimitOrPass } from "@/lib/ratelimit";
 import { jsonError } from "@/lib/api/errors";
@@ -14,7 +15,10 @@ export async function POST(req: Request) {
     });
   }
 
-  const body = await req.text();
+  const payload = await req.json().catch(() => null);
+  const auth = await requireSelf(payload?.callerId);
+  if (!auth.ok) return auth.response;
+  const body = JSON.stringify({ ...payload, callerId: auth.user.id });
 
   const res = await callProtectedApi(
     "/api/availability/ping",
@@ -43,9 +47,12 @@ export async function GET(req: Request) {
     });
   }
 
-  const { search } = new URL(req.url);
+  const { searchParams } = new URL(req.url);
+  const auth = await requireSelf(searchParams.get("receiverId"));
+  if (!auth.ok) return auth.response;
+  searchParams.set("receiverId", auth.user.id);
   const res = await callProtectedApi(
-    `/api/availability/ping${search}`,
+    `/api/availability/ping?${searchParams}`,
     {
       method: "GET",
       headers: { "content-type": "application/json" },

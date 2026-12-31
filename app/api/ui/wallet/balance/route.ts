@@ -1,3 +1,4 @@
+import { requireSelf } from "@/lib/auth";
 import { callProtectedApi } from "@/lib/internalCall";
 import { getClientIp, rateLimitOrPass } from "@/lib/ratelimit";
 import { jsonError } from "@/lib/api/errors";
@@ -15,8 +16,9 @@ export async function GET(req: Request) {
   }
 
   const url = new URL(req.url);
-  const userId = url.searchParams.get("userId");
-  if (!userId) return jsonError("Missing userId", 400, "invalid_payload");
+  const auth = await requireSelf(url.searchParams.get("userId"));
+  if (!auth.ok) return auth.response;
+  const userId = auth.user.id;
 
   const res = await callProtectedApi(
     `/api/wallet/balance?userId=${encodeURIComponent(userId)}`,

@@ -33,7 +33,7 @@ export async function POST(req: Request) {
   const { email, password } = parsed.data;
   const user = await prisma.user.findUnique({
     where: { email },
-    select: { id: true, name: true, email: true, passwordHash: true },
+    select: { id: true, name: true, email: true, phoneNumber: true, passwordHash: true },
   });
 
   if (!user?.passwordHash) {
@@ -61,6 +61,7 @@ export async function POST(req: Request) {
       id: user.id,
       name: user.name ?? "",
       email: user.email ?? email,
+      phoneNumber: user.phoneNumber,
     },
   });
 }

@@ -3,6 +3,7 @@ import { SECONDS_IN_MINUTE, TOKEN_UNIT_USD } from "@/lib/constants";
 import { CallStatus } from "@/lib/domain";
 import { jsonError } from "@/lib/api/errors";
 import { dlog } from "@/lib/debug";
+import { userHandleWhere } from "@/lib/userLookup";
 
 const BUSY_STATUSES: CallStatus[] = ["ringing", "connected"];
 
@@ -15,17 +16,12 @@ export async function GET(request: Request) {
   }
 
   const user = await prisma.user.findFirst({
-    where: {
-      OR: [
-        { id: { equals: username, mode: "insensitive" } },
-        { email: { equals: username, mode: "insensitive" } },
-        { name: { equals: username, mode: "insensitive" } },
-      ],
-    },
+    where: userHandleWhere(username),
     select: {
       id: true,
       name: true,
       email: true,
+      phoneNumber: true,
       lastSeenAt: true,
       receiverProfile: true,
     },
@@ -62,6 +58,7 @@ export async function GET(request: Request) {
       id: user.id,
       name,
       username: name,
+      phoneNumber: user.phoneNumber,
       rate,
       videoAllowed: user.receiverProfile.isVideoEnabled,
       tagline:

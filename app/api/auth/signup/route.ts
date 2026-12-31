@@ -50,7 +50,7 @@ export async function POST(req: Request) {
   const user = await prisma.$transaction(async (tx) => {
     const created = await tx.user.create({
       data: { name, email, passwordHash },
-      select: { id: true, name: true, email: true },
+      select: { id: true, name: true, email: true, phoneNumber: true },
     });
     await tx.wallet.create({
       data: { userId: created.id, balanceTokens: 0 },

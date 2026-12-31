@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import AuthGuard from "@/components/auth/AuthGuard";
 import { useAbly } from "@/components/realtime/AblyRealtimeProvider";
+import { formatPhoneNumber, parsePhoneNumber } from "@/lib/phoneNumber";
 import { CALL_REQUEST_WINDOW_MS, TOKEN_UNIT_USD } from "@/lib/constants";
 
 const css = `
@@ -180,7 +181,12 @@ export default function CallRequestPage() {
   const router = useRouter();
   const pathname = usePathname();
   const didRedirectRef = useRef(false);
-  const normalizedUsername = useMemo(() => (username ? username.replace(/^@/, "") : ""), [username]);
+  const normalizedUsername = useMemo(() => {
+    // Next 14 leaves the param percent-encoded, so shared links to names with spaces need this.
+    let handle = username ?? "";
+    try { handle = decodeURIComponent(handle); } catch {}
+    return handle.replace(/^@/, "");
+  }, [username]);
 
   const [mode, setMode] = useState<Mode>("voice");
   const [requestState, setRequestState] = useState<RequestState>("idle");
@@ -191,8 +197,16 @@ export default function CallRequestPage() {
   const [profileRate, setProfileRate] = useState<number | null>(null);
   const [videoAllowed, setVideoAllowed] = useState(true);
   const [offlineReason, setOfflineReason] = useState<string | null>(null);
-  const [profileStatus, setProfileStatus] = useState<"idle" | "loading" | "error">("idle");
+  const [profileStatus, setProfileStatus] = useState<"idle" | "loading" | "error" | "not_found">("idle");
+  const [profileName, setProfileName] = useState<string | null>(null);
   const { client } = useAbly();
+
+  const dialledNumber = parsePhoneNumber(normalizedUsername);
+  const calleeLabel = profileName
+    ? `@${profileName}`
+    : dialledNumber
+      ? formatPhoneNumber(dialledNumber)
+      : `@${normalizedUsername}`;
 
   const estimatedCost = useMemo(() => {
     if (profileRate === null) return null;
@@ -208,8 +222,13 @@ export default function CallRequestPage() {
   }, [requestState]);
 
   const statusCopy = useMemo(() => {
+    if (profileStatus === "not_found") {
+      return dialledNumber
+        ? { title: "Number not available", body: "No one is taking calls on this number. Check the digits and try again." }
+        : { title: "User not available", body: "No one with this username is taking calls. Check the spelling and try again." };
+    }
     switch (requestState) {
-      case "pending":    return { title: "Request sent", body: `Waiting for @${normalizedUsername} to accept.` };
+      case "pending":    return { title: "Request sent", body: `Waiting for ${calleeLabel} to accept.` };
       case "timeout":    return { title: "Request expired", body: "No response in time. Try again or send a ping." };
       case "declined":   return { title: "Request declined", body: "They declined this call. Try again later." };
       case "insufficient": return { title: "Top up required", body: "Your balance is too low for this rate. Add funds to continue." };
@@ -218,7 +237,7 @@ export default function CallRequestPage() {
       case "accepted":   return { title: "Accepted — connecting", body: "You will enter the preview momentarily." };
       default:           return { title: "Ready to request", body: "Select voice or video, set your intended minutes, and send." };
     }
-  }, [normalizedUsername, requestState]);
+  }, [calleeLabel, dialledNumber, profileStatus, requestState]);
 
   // Countdown timer
   useEffect(() => {
@@ -289,8 +308,9 @@ export default function CallRequestPage() {
       setProfileStatus("loading");
       try {
         const res = await fetch(`/api/profile?username=${encodeURIComponent(normalizedUsername)}`);
-        if (!res.ok) { setProfileStatus("error"); return; }
-        const data = (await res.json()) as { profile?: { rate?: number; videoAllowed?: boolean } };
+        if (!res.ok) { setProfileStatus(res.status === 404 ? "not_found" : "error"); return; }
+        const data = (await res.json()) as { profile?: { name?: string; rate?: number; videoAllowed?: boolean } };
+        setProfileName(data.profile?.name ?? null);
         setProfileRate(data.profile?.rate ?? null);
         setVideoAllowed(data.profile?.videoAllowed ?? true);
         setProfileStatus("idle");
@@ -363,7 +383,7 @@ export default function CallRequestPage() {
           <div>
             <div className="bam-rq-eyebrow">Paid call request</div>
             <h1 className="bam-rq-heading" style={{ marginTop: 12 }}>
-              Call <em>@{normalizedUsername}</em>
+              Call <em>{calleeLabel}</em>
             </h1>
             <p className="bam-rq-sub" style={{ marginTop: 8 }}>
               Send a paid request. They have {WINDOW_SECS} seconds to accept. Preview time applies automatically.
@@ -434,7 +454,7 @@ export default function CallRequestPage() {
               className="bam-rq-send"
               type="button"
               onClick={handleRequest}
-              disabled={loading || requestState === "pending" || requestState === "accepted"}
+              disabled={loading || profileStatus === "not_found" || requestState === "pending" || requestState === "accepted"}
               aria-label="Send call request"
             >
               {loading ? "Sending…" : requestState === "pending" ? "Waiting for response…" : "Send request"}

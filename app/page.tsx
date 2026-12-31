@@ -1123,7 +1123,7 @@ const QA = [
   },
   {
     q: "Will they see my number?",
-    a: "No. Calls happen inside BuyAMinute, so your phone number stays yours.",
+    a: "They see your BuyAMinute number, which only works inside BuyAMinute. Your real phone number stays private.",
   },
 ];
 type Msg = { id: number; from: "me" | "them"; text?: string; typing?: boolean; free?: boolean };

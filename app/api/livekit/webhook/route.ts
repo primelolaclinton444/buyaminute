@@ -291,7 +291,8 @@ export async function POST(req: Request) {
       }
 
       // receiver.receive() validates the signature AND decodes the payload.
-      payload = receiver.receive(rawBody, auth);
+      // It is async: without await, payload is a Promise and every event is ignored.
+      payload = await receiver.receive(rawBody, auth);
     } else {
       // Dev/test path: no credentials configured, accept raw JSON
       payload = JSON.parse(rawBody);

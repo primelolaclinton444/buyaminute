@@ -1,3 +1,4 @@
+import { requireSelf } from "@/lib/auth";
 import { callProtectedApi } from "@/lib/internalCall";
 import { getClientIp, rateLimitOrPass } from "@/lib/ratelimit";
 import { jsonError } from "@/lib/api/errors";
@@ -15,8 +16,9 @@ export async function GET(req: Request) {
   }
 
   const url = new URL(req.url);
-  const userId = url.searchParams.get("userId");
-  if (!userId) return jsonError("Missing userId", 400, "invalid_payload");
+  const auth = await requireSelf(url.searchParams.get("userId"));
+  if (!auth.ok) return auth.response;
+  const userId = auth.user.id;
 
   const res = await callProtectedApi(
     `/api/wallet/deposit-address?userId=${encodeURIComponent(userId)}`,
@@ -32,31 +34,14 @@ export async function GET(req: Request) {
   });
 }
 
-export async function POST(req: Request) {
-  const ip = getClientIp(req);
-  const rl = await rateLimitOrPass({ key: `ui:wallet:deposit-address:ip:${ip}` });
-  if (!rl.ok) {
-    return jsonError("Too Many Requests", 429, "rate_limited", {
-      retryAfterSeconds: rl.retryAfterSeconds ?? 1,
-    });
-  }
-
-  const body = await req.text();
-
-  const res = await callProtectedApi(
-    "/api/wallet/deposit-address",
-    {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body,
-    },
-    { baseUrl: new URL(req.url).origin },
+/**
+ * Addresses are derived on the server. Letting anyone choose one, even for their
+ * own account, would credit them for other people's deposits to that address.
+ */
+export async function POST() {
+  return jsonError(
+    "Deposit addresses are assigned automatically.",
+    410,
+    "DEPRECATED_ENDPOINT"
   );
-
-  return new Response(await res.text(), {
-    status: res.status,
-    headers: {
-      "content-type": res.headers.get("content-type") ?? "application/json",
-    },
-  });
 }

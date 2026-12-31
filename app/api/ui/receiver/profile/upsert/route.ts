@@ -1,3 +1,4 @@
+import { requireSelf } from "@/lib/auth";
 import { callProtectedApi } from "@/lib/internalCall";
 import { getClientIp, rateLimitOrPass } from "@/lib/ratelimit";
 import { jsonError } from "@/lib/api/errors";
@@ -14,7 +15,10 @@ export async function POST(req: Request) {
     });
   }
 
-  const body = await req.text();
+  const payload = await req.json().catch(() => null);
+  const auth = await requireSelf(payload?.userId);
+  if (!auth.ok) return auth.response;
+  const body = JSON.stringify({ ...payload, userId: auth.user.id });
 
   const res = await callProtectedApi(
     "/api/receiver/profile/upsert",

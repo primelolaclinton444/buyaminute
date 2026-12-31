@@ -137,6 +137,19 @@ export async function requireAuth() {
   return { ok: true as const, user };
 }
 
+/**
+ * For routes that act on an account named in the request: the caller must be
+ * logged in, and any account id they send must be their own.
+ */
+export async function requireSelf(claimedUserId?: unknown) {
+  const auth = await requireAuth();
+  if (!auth.ok) return auth;
+  if (claimedUserId != null && claimedUserId !== auth.user.id) {
+    return { ok: false as const, response: jsonError("Forbidden", 403, "forbidden") };
+  }
+  return auth;
+}
+
 export function hashPassword(password: string) {
   const salt = randomBytes(PASSWORD_SALT_LENGTH);
   const hash = argon2id(password, salt, {

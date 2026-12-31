@@ -2,6 +2,7 @@ export type AuthUser = {
   id: string;
   name: string;
   email: string;
+  phoneNumber: string;
 };
 
 export type AuthSession = {
@@ -23,6 +24,7 @@ export type BrowseProfile = {
   id: string;
   name: string;
   username: string;
+  phoneNumber: string;
   rate: number;
   tagline: string;
   categories: string[];

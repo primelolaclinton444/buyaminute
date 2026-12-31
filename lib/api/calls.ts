@@ -7,6 +7,7 @@ import { settleEndedCall } from "@/lib/settlement";
 import { upsertCallReceipt } from "@/lib/receipts";
 import { ablyRest } from "@/lib/ably/server";
 import { dlog } from "@/lib/debug";
+import { userHandleWhere } from "@/lib/userLookup";
 import {
   CALL_REQUEST_WINDOW_MS,
   MIN_CALL_BALANCE_SECONDS,
@@ -144,13 +145,7 @@ export async function requestCall({
   if (callerFrozen) return callerFrozen;
 
   const receiver = await prisma.user.findFirst({
-    where: {
-      OR: [
-        { id: { equals: trimmedUsername, mode: "insensitive" } },
-        { email: { equals: trimmedUsername, mode: "insensitive" } },
-        { name: { equals: trimmedUsername, mode: "insensitive" } },
-      ],
-    },
+    where: userHandleWhere(trimmedUsername),
     select: { id: true, name: true, email: true, isFrozen: true, lastSeenAt: true },
   });
 

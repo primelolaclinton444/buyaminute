@@ -6,6 +6,7 @@
 import { prisma } from "@/lib/prisma";
 import { jsonError } from "@/lib/api/errors";
 import { dlog } from "@/lib/debug";
+import { userHandleWhere } from "@/lib/userLookup";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,13 +33,7 @@ export async function GET(req: Request) {
 
   if (!user && username) {
     user = await prisma.user.findFirst({
-      where: {
-        OR: [
-          { id: { equals: username, mode: "insensitive" } },
-          { email: { equals: username, mode: "insensitive" } },
-          { name: { equals: username, mode: "insensitive" } },
-        ],
-      },
+      where: userHandleWhere(username),
     });
   }
 

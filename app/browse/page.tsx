@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { formatPhoneNumber } from "@/lib/phoneNumber";
 import AuthGuard from "@/components/auth/AuthGuard";
 import { browseApi, type BrowseProfile, type BrowseResponse } from "@/lib/api";
 
@@ -101,6 +102,8 @@ const css = `
     text-overflow: ellipsis;
   }
   .bam-br-handle {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
     font-size: 0.78rem;
     color: rgba(245,247,255,0.35);
   }
@@ -313,7 +316,7 @@ function ProfileCard({ profile }: { profile: BrowseProfile }) {
         </div>
         <div className="bam-br-name-block">
           <div className="bam-br-name">{profile.name}</div>
-          <div className="bam-br-handle">@{profile.username}</div>
+          <div className="bam-br-handle">{formatPhoneNumber(profile.phoneNumber)}</div>
         </div>
         <StatusBadge status={profile.status} />
       </div>
@@ -337,10 +340,10 @@ function ProfileCard({ profile }: { profile: BrowseProfile }) {
           ${profile.rate.toFixed(2)}<span>/ min</span>
         </div>
         <div className="bam-br-actions">
-          <a href={`/call/request/${profile.username}`} className="bam-br-btn bam-br-btn-primary">
+          <a href={`/call/request/${profile.phoneNumber}`} className="bam-br-btn bam-br-btn-primary">
             Call
           </a>
-          <a href={`/u/${profile.username}`} className="bam-br-btn bam-br-btn-ghost">
+          <a href={`/u/${profile.phoneNumber}`} className="bam-br-btn bam-br-btn-ghost">
             Profile
           </a>
         </div>

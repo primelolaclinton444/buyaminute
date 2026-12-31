@@ -20,6 +20,7 @@ model User {
   name      String?
   email     String?  @unique
   passwordHash String?
+  phoneNumber String @unique @default(dbgenerated("generate_phone_number()"))
   timezone  String   @default("UTC")
   marketingOptIn Boolean @default(false)
   earningsVisible Boolean @default(true)

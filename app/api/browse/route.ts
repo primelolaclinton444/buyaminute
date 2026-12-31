@@ -10,7 +10,7 @@ export async function GET() {
   const receiverProfiles = await prisma.receiverProfile.findMany({
     include: {
       user: {
-        select: { id: true, name: true, email: true, lastSeenAt: true },
+        select: { id: true, name: true, email: true, phoneNumber: true, lastSeenAt: true },
       },
     },
     orderBy: { updatedAt: "desc" },
@@ -48,6 +48,7 @@ export async function GET() {
       id: profile.userId,
       name,
       username: name,
+      phoneNumber: profile.user.phoneNumber,
       rate,
       tagline: isEligible ? "Available for new calls." : "Currently unavailable.",
       categories: [] as string[],

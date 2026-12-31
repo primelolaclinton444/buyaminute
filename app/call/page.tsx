@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AuthGuard from "@/components/auth/AuthGuard";
+import { parsePhoneNumber } from "@/lib/phoneNumber";
 import styles from "./call.module.css";
 
 export default function CallHubPage() {
@@ -14,7 +15,8 @@ export default function CallHubPage() {
     event.preventDefault();
     const trimmed = targetUsername.trim();
     if (!trimmed) return;
-    router.push(`/call/request/${encodeURIComponent(trimmed)}`);
+    const target = parsePhoneNumber(trimmed) ?? trimmed;
+    router.push(`/call/request/${encodeURIComponent(target)}`);
   }
 
   return (
@@ -35,7 +37,7 @@ export default function CallHubPage() {
               <div>
                 <h2>Start a request</h2>
                 <p className={styles.subtitle}>
-                  Choose a receiver, select voice or video, and send a paid request.
+                  Enter a 9-digit BuyAMinute number, select voice or video, and send a paid request.
                 </p>
               </div>
               <Link className={styles.button} href="/browse">
@@ -44,18 +46,18 @@ export default function CallHubPage() {
             </div>
             <form className={styles.row} onSubmit={handleManualRequest}>
               <label>
-                Target username
+                Phone number or username
                 <input
                   className={styles.input}
                   type="text"
                   value={targetUsername}
                   onChange={(event) => setTargetUsername(event.target.value)}
-                  placeholder="Enter username or handle"
-                  aria-label="Target username"
+                  placeholder="123 456 789"
+                  aria-label="Phone number or username"
                 />
               </label>
               <button className={styles.button} type="submit" disabled={!targetUsername.trim()}>
-                Request this user
+                Call
               </button>
             </form>
             <div className={styles.grid}>

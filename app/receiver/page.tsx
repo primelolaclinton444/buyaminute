@@ -7,6 +7,7 @@ import {
   SECONDS_IN_MINUTE,
   TOKEN_UNIT_USD,
 } from "@/lib/constants";
+import { formatPhoneNumber } from "@/lib/phoneNumber";
 import AuthGuard from "@/components/auth/AuthGuard";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { PING_QUESTION_LABELS, PING_RESPONSE_LABELS } from "@/lib/pings";
@@ -307,6 +308,7 @@ const MILESTONES = [
 export default function ReceiverPage() {
   const { session } = useAuth();
   const userId = session?.user?.id ?? "";
+  const phoneNumber = session?.user?.phoneNumber ?? "";
 
   /* profile */
   const [ratePerSecondTokens, setRatePerSecondTokens] = useState(DEFAULT_RATE_PER_SECOND_TOKENS);
@@ -338,6 +340,8 @@ export default function ReceiverPage() {
 
   /* share */
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied">("idle");
+
+  const [numberCopied, setNumberCopied] = useState(false);
 
   /* toast */
   const [toast, setToast] = useState<{ message: string; variant: "success" | "error" } | null>(null);
@@ -402,6 +406,8 @@ export default function ReceiverPage() {
     setProfileStatus("loading");
     try {
       const res = await fetch(`/api/ui/receiver/profile/get?userId=${encodeURIComponent(userId)}`);
+      // New users have no receiver profile until they first save or go live: show the defaults.
+      if (res.status === 404) { setProfileStatus("idle"); return; }
       if (!res.ok) { setProfileStatus("error"); return; }
       const data = await res.json() as { profile?: { ratePerSecondTokens?: number; isAvailable?: boolean; isVideoEnabled?: boolean } };
       if (data.profile) {
@@ -558,6 +564,15 @@ export default function ReceiverPage() {
     } catch { setToast({ message: "Copy failed.", variant: "error" }); }
   }
 
+  async function handleCopyNumber() {
+    if (!phoneNumber) return;
+    try {
+      await navigator.clipboard.writeText(phoneNumber);
+      setNumberCopied(true);
+      window.setTimeout(() => setNumberCopied(false), 2000);
+    } catch { setToast({ message: "Copy failed.", variant: "error" }); }
+  }
+
   /* ── effects ── */
   useEffect(() => {
     void loadProfile();
@@ -601,6 +616,21 @@ export default function ReceiverPage() {
             <div className={`bam-rv-toast bam-rv-toast-${toast.variant}`} role="status">
               <span>{toast.message}</span>
               <button className="bam-rv-toast-close" onClick={() => setToast(null)}>✕</button>
+            </div>
+          ) : null}
+
+          {phoneNumber ? (
+            <div className="bam-rv-card">
+              <div className="bam-rv-card-title">Your BuyAMinute number</div>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+                <div style={{ fontSize: "1.6rem", fontWeight: 700, color: "#f5f7ff", letterSpacing: "0.04em", fontVariantNumeric: "tabular-nums" }}>
+                  {formatPhoneNumber(phoneNumber)}
+                </div>
+                <button className="bam-rv-btn bam-rv-btn-ghost bam-rv-btn-sm" type="button" onClick={handleCopyNumber}>
+                  {numberCopied ? <span style={{ color: "#4ade80" }}>Copied ✓</span> : "Copy number"}
+                </button>
+              </div>
+              <span className="bam-rv-hint">People can call this number inside BuyAMinute while you are live and have the app open.</span>
             </div>
           ) : null}
 

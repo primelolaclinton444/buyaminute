@@ -3,7 +3,8 @@
 // Goal: Prisma client is generated and DB schema is applied in Vercel builds.
 //
 // Policy:
-// - Production/Preview builds MUST use migrations (`prisma migrate deploy`).
+// - Production builds MUST use migrations (`prisma migrate deploy`).
+// - Preview builds never change the database schema.
 // - `prisma db push` is NOT allowed in Vercel builds (non-deterministic).
 // - Local/dev uses the same migrate deploy path (no db push fallback).
 
@@ -24,6 +25,19 @@ function hasMigrations() {
   } catch {
     return false;
   }
+}
+
+// Preview builds can share the production database, so migrating from one would
+// change live data before the pull request is merged.
+function shouldMigrate() {
+  if (!process.env.VERCEL) return true; // local builds
+  if (!process.env.VERCEL_ENV) {
+    throw new Error(
+      "VERCEL_ENV is not set, so this build can't tell whether it may migrate. " +
+        "Turn on 'Automatically expose System Environment Variables' in Vercel."
+    );
+  }
+  return process.env.VERCEL_ENV === "production";
 }
 
 function withTempDatabaseUrl(tempUrl, fn) {
@@ -50,7 +64,12 @@ try {
 
   const migrationsPresent = hasMigrations();
 
-  if (migrationsPresent) {
+  if (migrationsPresent && !shouldMigrate()) {
+    console.log(
+      "\n[skip] Not a production build: leaving the database schema unchanged.\n" +
+        "Migrations in this branch are applied when it is merged and deployed to production."
+    );
+  } else if (migrationsPresent) {
     // IMPORTANT: Use DIRECT_DATABASE_URL for migrations to avoid Neon pooler advisory-lock timeouts.
     const direct = process.env.DIRECT_DATABASE_URL;
 

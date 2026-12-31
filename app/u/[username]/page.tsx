@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { formatPhoneNumber } from "@/lib/phoneNumber";
 import AuthGuard from "@/components/auth/AuthGuard";
 import { useAuth } from "@/components/auth/AuthProvider";
 import {
@@ -34,6 +35,7 @@ const css = `
   .bam-pr-identity { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
   .bam-pr-name { font-size: 1.5rem; font-weight: 700; color: #f5f7ff; letter-spacing: -0.02em; }
   .bam-pr-handle { font-size: 0.85rem; color: rgba(245,247,255,0.35); }
+  .bam-pr-number { font-size: 1rem; font-weight: 600; color: #c4b5fd; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
   .bam-pr-meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
   .bam-pr-status {
     display: inline-flex; align-items: center; gap: 5px;
@@ -391,6 +393,7 @@ export default function ProfilePage({ params }: ProfilePageProps) {
                   <div className="bam-pr-identity">
                     <div className="bam-pr-name">{profile.name}</div>
                     <div className="bam-pr-handle">@{profile.username}</div>
+                    <div className="bam-pr-number">{formatPhoneNumber(profile.phoneNumber)}</div>
                     <div className="bam-pr-meta">
                       <StatusBadge status={profile.status} />
                       {profile.responseTime ? (
@@ -412,7 +415,7 @@ export default function ProfilePage({ params }: ProfilePageProps) {
 
                 {!isOwner ? (
                   <div className="bam-pr-ctas">
-                    <a href={`/call/request/${profile.username}`} className="bam-pr-btn bam-pr-btn-primary">
+                    <a href={`/call/request/${profile.phoneNumber}`} className="bam-pr-btn bam-pr-btn-primary">
                       Call now
                     </a>
                     <button className="bam-pr-btn bam-pr-btn-ghost" onClick={() => setShowPingModal(true)} type="button">
@@ -467,7 +470,7 @@ export default function ProfilePage({ params }: ProfilePageProps) {
                     <>
                       <div className="bam-pr-divider" />
                       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                        <a href={`/call/request/${profile.username}`} className="bam-pr-btn bam-pr-btn-primary bam-pr-btn-sm">
+                        <a href={`/call/request/${profile.phoneNumber}`} className="bam-pr-btn bam-pr-btn-primary bam-pr-btn-sm">
                           Call now
                         </a>
                         <button className="bam-pr-btn bam-pr-btn-ghost bam-pr-btn-sm" onClick={() => setShowPingModal(true)} type="button">
